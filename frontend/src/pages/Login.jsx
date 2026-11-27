@@ -13,7 +13,6 @@ import { setUserData } from '../redux/userSlice';
 import { signInWithPopup } from 'firebase/auth';
 import { auth, provider } from '../../utils/firebase';
 import { FaArrowLeft } from "react-icons/fa";
-
 function Login() {
    const [show,setShow] =useState(false)
       const [email,setEmail]=useState("")
@@ -39,19 +38,8 @@ email,password
     } catch (error) {
       console.log(error)
         setLoading(false)
-      // Show a user-friendly message: use the server's message when available,
-      // otherwise fall back to a generic message so the user is never left with
-      // "undefined" or a raw Axios error string.
-      const serverMessage = error?.response?.data?.message
-      const statusCode = error?.response?.status
-      if (!serverMessage) {
-        // Network error or server completely unreachable
-        toast.error("Unable to reach the server. Please check your connection and try again.")
-      } else if (statusCode === 503) {
-        toast.error("The service is temporarily unavailable. Please try again in a moment.")
-      } else {
-        toast.error(serverMessage)
-      }
+      toast.error(error?.response?.data?.message)
+  
     }
   }
     const googleLogin = async () =>{
@@ -67,8 +55,7 @@ email,password
     navigate("/")
     toast.success("Login Successfully")
       } catch (error) {
-        const serverMessage = error?.response?.data?.message
-        toast.error(serverMessage || "Google login failed. Please try again.")
+    toast.error(error?.response?.data?.message)
       }
     }
   return (
