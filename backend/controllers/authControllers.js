@@ -3,6 +3,15 @@ import validator from "validator"
 import bcrypt from "bcryptjs"
 import genToken from "../config/token.js"
 import sendMail from "../config/sendMail.js"
+import mongoose from "mongoose"
+
+// Helper: distinguish a DB-level error from an application-level error
+const isDbError = (err) =>
+    err instanceof mongoose.Error ||
+    (err.name && err.name.startsWith("Mongoose")) ||
+    err.name === "MongoError" ||
+    err.name === "MongoServerError"
+
 export const signUp = async (req, res) => {
     try {
         const { name, email, password, role } = req.body
@@ -29,15 +38,17 @@ export const signUp = async (req, res) => {
         let token = await genToken(user._id)
         res.cookie("token", token, {
             httpOnly: true,
-            // secure: process.env.NODE_ENV === 'production',
-            // sameSite: process.env.NODE_ENV === 'production' ? "none" : "lax",
-            secure:true,
-            sameSite:"none",
+            secure: true,
+            sameSite: "none",
             maxAge: 7 * 24 * 60 * 60 * 1000
         })
         return res.status(201).json(user)
     } catch (error) {
-        return res.status(500).json({ message: `SignUp error ${error}` })
+        console.error("SignUp error:", error)
+        if (isDbError(error)) {
+            return res.status(503).json({ message: "Database is currently unavailable. Please try again shortly." })
+        }
+        return res.status(500).json({ message: "An error occurred during sign-up. Please try again." })
     }
 }
 
@@ -58,23 +69,27 @@ export const login = async (req, res) => {
         let token = await genToken(user._id)
         res.cookie("token", token, {
             httpOnly: true,
-              secure:true,
-            sameSite:"none",
-            // secure: process.env.NODE_ENV === 'production',
-            // sameSite: process.env.NODE_ENV === 'production' ? "none" : "lax",
+            secure: true,
+            sameSite: "none",
             maxAge: 7 * 24 * 60 * 60 * 1000
         })
         return res.status(200).json(user)
     } catch (error) {
-        return res.status(500).json({ message: `Login error ${error}` })
+        console.error("Login error:", error)
+        if (isDbError(error)) {
+            return res.status(503).json({ message: "Database is currently unavailable. Please try again shortly." })
+        }
+        return res.status(500).json({ message: "An error occurred during login. Please try again." })
     }
 }
+
 export const logOut = async (req, res) => {
     try {
         await res.clearCookie("token")
         return res.status(200).json({ message: "LogOut Successfully" })
     } catch (error) {
-        return res.status(500).json({ message: `LogOut error ${error}` })
+        console.error("LogOut error:", error)
+        return res.status(500).json({ message: "An error occurred during logout. Please try again." })
     }
 }
 
@@ -93,7 +108,11 @@ export const sendOtp = async (req, res) => {
         await sendMail(email, otp)
         return res.status(200).json({ message: "Otp Send Successfully" })
     } catch (error) {
-        return res.status(500).json({ message: `Send OTP error ${error}` })
+        console.error("Send OTP error:", error)
+        if (isDbError(error)) {
+            return res.status(503).json({ message: "Database is currently unavailable. Please try again shortly." })
+        }
+        return res.status(500).json({ message: "An error occurred while sending OTP. Please try again." })
     }
 }
 
@@ -110,7 +129,11 @@ export const verifyOTP = async (req, res) => {
         await user.save()
         return res.status(200).json({ message: "OTP Verified Successfully" })
     } catch (error) {
-        return res.status(500).json({ message: `Verify OTP error ${error}` })
+        console.error("Verify OTP error:", error)
+        if (isDbError(error)) {
+            return res.status(503).json({ message: "Database is currently unavailable. Please try again shortly." })
+        }
+        return res.status(500).json({ message: "An error occurred while verifying OTP. Please try again." })
     }
 }
 
@@ -119,16 +142,20 @@ export const resetPassword = async (req, res) => {
         const { email, password } = req.body
         const user = await User.findOne({ email })
         if (!user || !user.isOtpVerified) {
-            return res.status(404).json({ message: " OTP verification is required" })
+            return res.status(404).json({ message: "OTP verification is required" })
         }
         const hashPassword = await bcrypt.hash(password, 10)
         user.password = hashPassword;
         user.isOtpVerified = false
 
         await user.save()
-        return res.status(200).json({ message: " Reset Password Successfully" })
+        return res.status(200).json({ message: "Reset Password Successfully" })
     } catch (error) {
-        return res.status(500).json({ message: `Reset Password error ${error}` })
+        console.error("Reset Password error:", error)
+        if (isDbError(error)) {
+            return res.status(503).json({ message: "Database is currently unavailable. Please try again shortly." })
+        }
+        return res.status(500).json({ message: "An error occurred while resetting password. Please try again." })
     }
 }
 
@@ -152,14 +179,16 @@ export const googleAuth = async (req, res) => {
         let token = await genToken(user._id)
         res.cookie("token", token, {
             httpOnly: true,
-              secure:true,
-            sameSite:"none",
-            // secure: process.env.NODE_ENV === 'production',
-            // sameSite: process.env.NODE_ENV === 'production' ? "none" : "lax",
+            secure: true,
+            sameSite: "none",
             maxAge: 7 * 24 * 60 * 60 * 1000
         })
         return res.status(200).json(user)
     } catch (error) {
-        return res.status(500).json({ message: `GoogleAuth error ${error}` })
+        console.error("GoogleAuth error:", error)
+        if (isDbError(error)) {
+            return res.status(503).json({ message: "Database is currently unavailable. Please try again shortly." })
+        }
+        return res.status(500).json({ message: "An error occurred during Google authentication. Please try again." })
     }
 }

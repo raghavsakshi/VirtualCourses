@@ -10,18 +10,16 @@ import paymentRouter from './route/paymentRoutes.js'
 import reviewRouter from './route/reviewRoutes.js'
 import path from "path"
 import { fileURLToPath } from "url"
+import mongoose from "mongoose"
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
 dotenv.config()
 const port = process.env.PORT
-// console.log('Loaded PORT:', port)
 const app = express()
 app.use(express.json())
 app.use(cookieParser())
-
-
 
 app.use(cors({
     origin: function (origin, callback) {
@@ -40,6 +38,18 @@ app.use(cors({
     },
     credentials: true
 }))
+
+// Guard: reject all /api requests when MongoDB is not connected
+app.use("/api", (req, res, next) => {
+    const state = mongoose.connection.readyState
+    // 0 = disconnected, 1 = connected, 2 = connecting, 3 = disconnecting
+    if (state !== 1) {
+        return res.status(503).json({
+            message: "Database is currently unavailable. Please try again shortly."
+        })
+    }
+    next()
+})
 
 app.use("/api/auth", authRouter)
 app.use("/api/user", userRouter)
@@ -66,6 +76,7 @@ app.use((req, res) => {
         res.status(404).json({ message: "API endpoint not found" })
     }
 })
+
 const startServer = async () => {
     try {
         await connectDb()
@@ -73,7 +84,8 @@ const startServer = async () => {
             console.log(`Server started on port ${port || 8000}`)
         })
     } catch (error) {
-        console.error('Failed to start server:', error.message)
+        console.error('Failed to connect to MongoDB. Server will not start:', error.message)
+        process.exit(1)
     }
 }
 
