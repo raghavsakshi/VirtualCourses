@@ -32,8 +32,16 @@ Only reply with single keyword from the list above the best matches
 the query.Do not explain anything.No extra text.
 Query : ${input}
 `
-    const result = await ai.getGenerativeModel({ model: "gemini-1.5-flash" }).generateContent(prompt);
-    const keyword = result.response.text();
+    let keyword = input
+    try {
+      const result = await ai.models.generateContent({
+        model: "gemini-3.8-flash",
+        contents: prompt
+      });
+      keyword = result.text.trim()
+    } catch (aiError) {
+      console.log("Gemini search failed, using raw input:", aiError.message)
+    }
 
 
     const courses = await Course.find({
