@@ -29,7 +29,8 @@ app.use(cors({
         if (!origin) return callback(null, true);
 
         const isAllowed = [
-   "https://onlinelearning-ntwm.onrender.com"
+   "https://onlinelearning-ntwm.onrender.com",
+   "http://localhost:5173"
         ].includes(origin) || origin.endsWith(".onrender.com");
 
         if (isAllowed) {
